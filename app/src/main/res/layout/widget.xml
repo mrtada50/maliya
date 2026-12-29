@@ -1,0 +1,9 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/root" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:padding="12dp" android:background="#1C1B1F">
+    <TextView android:id="@+id/text" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="15sp"/>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
+<TextView android:id="@+id/add_expense" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:padding="8dp" android:textColor="#D0BCFF" android:text="@string/add_expense"/>
+<TextView android:id="@+id/add_income" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:padding="8dp" android:textColor="#D0BCFF" android:text="@string/add_income"/>
+        <TextView android:id="@+id/open_app" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:padding="8dp" android:textColor="#D0BCFF" android:text="@string/show_balance"/>
+    </LinearLayout>
+</LinearLayout>
