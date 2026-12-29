@@ -1,4 +1,5 @@
 package com.maliya
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -26,7 +27,8 @@ val AppShapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCorner
     Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items.chunked(2).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             row.forEach { (title, action) ->
-                FilledTonalButton(action, Modifier.weight(1f).height(60.dp), shape = RoundedCornerShape(18.dp)) { Text(stringResource(title)) }
+                val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+                FilledTonalButton(action, Modifier.weight(1f).height(60.dp).bounce(source), interactionSource = source, shape = RoundedCornerShape(18.dp)) { Text(stringResource(title)) }
             }
         } }
     }
@@ -39,7 +41,7 @@ val AppShapes = Shapes(small = RoundedCornerShape(12.dp), medium = RoundedCorner
     val tint = when (t.type) { Type.EXPENSE, Type.ADJUST_DOWN -> Red; Type.DEPOSIT, Type.WITHDRAW -> Gold; else -> Green }
     val sign = when (t.type) { Type.EXPENSE, Type.ADJUST_DOWN -> "- "; Type.DEPOSIT, Type.WITHDRAW -> ""; else -> "+ " }
     val title = t.category.ifBlank { stringResource(label(t.type)) }
-    Card(Modifier.fillMaxWidth()) { Row(Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+    Card(Modifier.fillMaxWidth().animateContentSize()) { Row(Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp).background(tint.copy(alpha = 0.16f), CircleShape), contentAlignment = Alignment.Center) {
             Text(title.substringBefore(' ').let { if (it.isNotEmpty() && !it.first().isLetterOrDigit()) it else title.take(1) }, color = tint)
         }

@@ -112,7 +112,7 @@ class MainActivity : ComponentActivity() {
         Ui.load(this)
         read(intent)
         locked = Lock.enabled(this)
-        setContent { MaterialTheme(colorScheme = AppColors, shapes = AppShapes) {
+        setContent { MaterialTheme(colorScheme = AppColors, shapes = AppShapes, typography = AppType) {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * Ui.font / 100f)) {
             if (locked) Surface(Modifier.fillMaxSize()) { Box(contentAlignment = Alignment.Center) {
@@ -160,9 +160,13 @@ fun money(v: Long) = if (Ui.compact && v != 0L && v % 1000 == 0L) "%,d ألف د
     val s = Ledger.summary(all.filter { it.deletedAt == null }.map { Entry(it.type, it.amount) })
     val shown = if (tab == 0) all.filter { it.deletedAt == null }.take(5) else all.filter { (it.deletedAt != null) == trash && (!onlyCard || it.card) && (filter.isEmpty() || it.category == filter) && (!onlyCash || !it.card) && (!onlyNeeded || (it.type == Type.EXPENSE && it.necessary)) && it.amount >= (min.toLongOrNull() ?: 0L) && it.amount <= (max.toLongOrNull() ?: Long.MAX_VALUE) &&
                 java.time.Instant.ofEpochMilli(it.at).atZone(java.time.ZoneId.systemDefault()).toLocalDate().let { d -> (from?.let { f -> d >= f } ?: true) && (to?.let { l -> d <= l } ?: true) } && (!onlyOptional || (it.type == Type.EXPENSE && !it.necessary)) && (query.isBlank() || "${it.category} ${it.note} ${it.amount}".contains(query.trim(), true)) }.sortedByDescending { t -> if (byAmount) t.amount else t.at }
+    val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+    Row {
+    if (wide) AppRail(tab) { tab = it; trash = false }
+    Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
     Scaffold(topBar = { CenterAlignedTopAppBar(title = {
         Text(stringResource(listOf(R.string.app_name, R.string.transactions, R.string.budget, R.string.savings, R.string.settings)[tab]))
-    }) }, bottomBar = { NavigationBar {
+    }) }, bottomBar = { if (!wide) NavigationBar {
         listOf(R.string.home, R.string.transactions, R.string.budget, R.string.savings, R.string.settings).forEachIndexed { i, name ->
             NavigationBarItem(tab == i, { tab = i; trash = false }, { Icon(androidx.compose.ui.res.painterResource(listOf(R.drawable.nav_home, R.drawable.nav_list, R.drawable.nav_budget, R.drawable.nav_save, R.drawable.nav_set)[i]), null) }, label = { Text(stringResource(name)) })
         }
@@ -229,10 +233,12 @@ fun money(v: Long) = if (Ui.compact && v != 0L && v % 1000 == 0L) "%,d ألف د
                 }
             }
             if (shown.isEmpty()) item { EmptyState() }
-            items(shown, key = { it.id }) { t -> TxRow(t, trash, catColor(LocalContext.current, t.category), { editing = t },
+            items(shown, key = { it.id }) { t -> Box(Modifier.animateItem()) {  TxRow(t, trash, catColor(LocalContext.current, t.category), { editing = t },
                 { editing = t.copy(id = 0, at = System.currentTimeMillis()) }, { vm.delete(t) }, { vm.restore(t) },
-                { vm.destroy(t) }, { voice = t.id }, { history = t.id }) }
+                { vm.destroy(t) }, { voice = t.id }, { history = t.id }) } }
         }
+    }
+    }
     }
     if (goals) GoalsDialog(all.filter { it.deletedAt == null }, s, { vm.add(it) }) { goals = false }
     if (reports) ReportsDialog(all.filter { it.deletedAt == null }) { reports = false }

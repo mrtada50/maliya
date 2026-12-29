@@ -41,7 +41,10 @@ private val titles = mapOf("balance" to R.string.balance, "available" to R.strin
                 Text(stringResource(R.string.balance), Modifier.weight(1f), color = Color.White.copy(alpha = 0.8f))
                 TextButton({ hidden = !hidden; p.edit().putBoolean("amounts", hidden).apply() }) { Text(if (hidden) "🙈" else "👁") }
             }
-            if ("balance" in row) Text(show(s.total), color = Color.White, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
+            if ("balance" in row) {
+                if (hidden) Text("••••", color = Color.White, style = MaterialTheme.typography.displaySmall)
+                else AnimatedMoney(s.total, MaterialTheme.typography.displaySmall, Color.White)
+            }
         }
     }
     Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
