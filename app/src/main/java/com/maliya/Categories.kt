@@ -37,7 +37,7 @@ fun removeCategory(c: Context, from: String, to: String) {
     var name by remember { mutableStateOf("") }
     var icon by remember { mutableStateOf("") }
     var removing by remember { mutableStateOf<String?>(null) }
-    AlertDialog(onDismissRequest = close, confirmButton = { TextButton(close) { Text(stringResource(R.string.close)) } },
+    AppSheet(onDismissRequest = close, confirmButton = { TextButton(close) { Text(stringResource(R.string.close)) } },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             val from = removing
             if (from == null) {

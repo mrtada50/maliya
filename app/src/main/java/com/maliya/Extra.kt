@@ -41,7 +41,7 @@ object Lock {
     var date by remember { mutableStateOf(0L) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val labels = mapOf(Kind.OWED_ME to R.string.owed_me, Kind.I_OWE to R.string.i_owe, Kind.PLANNED to R.string.planned)
-    AlertDialog(onDismissRequest = close,
+    AppSheet(onDismissRequest = close,
         confirmButton = { TextButton({
             val a = amount.toLongOrNull() ?: 0
             if (a > 0 && name.isNotBlank()) { vm.addDue(Due(id = id, kind = kind, name = name, amount = a, category = if (kind == Kind.PLANNED) category else "", date = if (kind == Kind.PLANNED) date else 0))

@@ -150,4 +150,6 @@
 <string name="quiet_days">Days with no spending: %1$d</string>
 <string name="clear_budget">Clear month budget</string>
 <string name="filters">Filters</string>
+<string name="sec_look">Appearance and home</string>
+<string name="empty">No transactions yet. Tap + to add one</string>
 </resources>

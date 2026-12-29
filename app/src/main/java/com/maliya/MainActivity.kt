@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.maliya
 import android.app.Application
 import android.app.DatePickerDialog
@@ -159,7 +160,9 @@ fun money(v: Long) = if (Ui.compact && v != 0L && v % 1000 == 0L) "%,d ألف د
     val s = Ledger.summary(all.filter { it.deletedAt == null }.map { Entry(it.type, it.amount) })
     val shown = if (tab == 0) all.filter { it.deletedAt == null }.take(5) else all.filter { (it.deletedAt != null) == trash && (!onlyCard || it.card) && (filter.isEmpty() || it.category == filter) && (!onlyCash || !it.card) && (!onlyNeeded || (it.type == Type.EXPENSE && it.necessary)) && it.amount >= (min.toLongOrNull() ?: 0L) && it.amount <= (max.toLongOrNull() ?: Long.MAX_VALUE) &&
                 java.time.Instant.ofEpochMilli(it.at).atZone(java.time.ZoneId.systemDefault()).toLocalDate().let { d -> (from?.let { f -> d >= f } ?: true) && (to?.let { l -> d <= l } ?: true) } && (!onlyOptional || (it.type == Type.EXPENSE && !it.necessary)) && (query.isBlank() || "${it.category} ${it.note} ${it.amount}".contains(query.trim(), true)) }.sortedByDescending { t -> if (byAmount) t.amount else t.at }
-    Scaffold(bottomBar = { NavigationBar {
+    Scaffold(topBar = { CenterAlignedTopAppBar(title = {
+        Text(stringResource(listOf(R.string.app_name, R.string.transactions, R.string.budget, R.string.savings, R.string.settings)[tab]))
+    }) }, bottomBar = { NavigationBar {
         listOf(R.string.home, R.string.transactions, R.string.budget, R.string.savings, R.string.settings).forEachIndexed { i, name ->
             NavigationBarItem(tab == i, { tab = i; trash = false }, { Icon(androidx.compose.ui.res.painterResource(listOf(R.drawable.nav_home, R.drawable.nav_list, R.drawable.nav_budget, R.drawable.nav_save, R.drawable.nav_set)[i]), null) }, label = { Text(stringResource(name)) })
         }
@@ -225,6 +228,7 @@ fun money(v: Long) = if (Ui.compact && v != 0L && v % 1000 == 0L) "%,d ألف د
                 }
                 }
             }
+            if (shown.isEmpty()) item { EmptyState() }
             items(shown, key = { it.id }) { t -> TxRow(t, trash, catColor(LocalContext.current, t.category), { editing = t },
                 { editing = t.copy(id = 0, at = System.currentTimeMillis()) }, { vm.delete(t) }, { vm.restore(t) },
                 { vm.destroy(t) }, { voice = t.id }, { history = t.id }) }
@@ -238,7 +242,7 @@ fun money(v: Long) = if (Ui.compact && v != 0L && v % 1000 == 0L) "%,d ألف د
     if (batch) BatchDialog({ vm.add(it) }) { batch = false }
     history?.let { id ->
         val rows by remember(id) { vm.history(id) }.collectAsState(emptyList())
-        AlertDialog(onDismissRequest = { history = null }, confirmButton = { TextButton({ history = null }) { Text(stringResource(R.string.close)) } },
+        AppSheet(onDismissRequest = { history = null }, confirmButton = { TextButton({ history = null }) { Text(stringResource(R.string.close)) } },
             text = { LazyColumn { items(rows) { a ->
                 Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(a.at)) + "\n" + a.changed + "\n- " + a.oldData + "\n+ " + a.newData)
             } } })
@@ -291,7 +295,7 @@ fun money(v: Long) = if (Ui.compact && v != 0L && v % 1000 == 0L) "%,d ألف د
                 if (stay) { amount = ""; note = ""; part2 = "" } else close()
             } else error = true
     }
-    AlertDialog(onDismissRequest = close,
+    AppSheet(onDismissRequest = close,
         confirmButton = { TextButton({ submit(false) }) { Text(stringResource(R.string.save)) } },
         dismissButton = { TextButton(close) { Text(stringResource(R.string.cancel)) } },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {

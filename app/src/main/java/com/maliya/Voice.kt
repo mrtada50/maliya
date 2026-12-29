@@ -40,7 +40,7 @@ fun voiceDir(c: Context) = File(c.filesDir, "voice").apply { mkdirs() }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { if (it) record() else denied = true }
     DisposableEffect(Unit) { onDispose { stop(); player?.release() } }
     LaunchedEffect(player) { while (player != null) { position = player?.currentPosition?.toFloat() ?: 0f; delay(200) } }
-    AlertDialog(onDismissRequest = close, confirmButton = { TextButton(close) { Text(stringResource(R.string.close)) } },
+    AppSheet(onDismissRequest = close, confirmButton = { TextButton(close) { Text(stringResource(R.string.close)) } },
         text = { Column {
             TextButton({ if (recorder == null) permission.launch(Manifest.permission.RECORD_AUDIO) else stop() }) {
                 Text(stringResource(if (recorder == null) R.string.record else R.string.stop))

@@ -150,4 +150,6 @@
 <string name="quiet_days">أيام بدون صرف: %1$d</string>
 <string name="clear_budget">مسح ميزانية الشهر</string>
 <string name="filters">الفلاتر</string>
+<string name="sec_look">المظهر والرئيسية</string>
+<string name="empty">ماكو عمليات بعد. اضغط + حتى تضيف</string>
 </resources>

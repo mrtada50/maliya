@@ -86,7 +86,7 @@ private val titles = mapOf("balance" to R.string.balance, "available" to R.strin
     var type by remember { mutableStateOf(Type.EXPENSE) }
     var amount by remember { mutableStateOf("") }
     var items by remember { mutableStateOf(listOf<Tx>()) }
-    AlertDialog(onDismissRequest = close,
+    AppSheet(onDismissRequest = close,
         confirmButton = { TextButton({
             items.forEach(save)
             close()

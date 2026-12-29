@@ -61,6 +61,7 @@ private val number = KeyboardOptions(keyboardType = KeyboardType.Number)
         if (allocated > 0) Text(stringResource(R.string.totals, money(allocated), money(used), money(allocated - used)))
         categories(LocalContext.current).forEach { cat ->
             key(cat, version) {
+                Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val k = "b:$start:$cat"
                 var limit by remember { mutableStateOf(p.getLong(k, 0).takeIf { it > 0 }?.toString() ?: "") }
                 val spent = month.filter { it.type == Type.EXPENSE && it.category == cat }.sumOf { it.amount }
@@ -73,6 +74,7 @@ private val number = KeyboardOptions(keyboardType = KeyboardType.Number)
                 if (max > 0 && spent > max) Text(stringResource(R.string.over) + ": " + money(spent - max), color = MaterialTheme.colorScheme.error)
                 if (max > 0) LinearProgressIndicator(progress = { (spent.toFloat() / max).coerceAtMost(1f) }, Modifier.fillMaxWidth(),
                     color = if (spent > max) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)
+                } }
             }
         }
     }
@@ -103,6 +105,7 @@ private val number = KeyboardOptions(keyboardType = KeyboardType.Number)
             listOf(85, 100, 115, 130).forEach { size -> FilterChip(Ui.font == size, { Ui.font = size; Ui.save(context) }, { Text("$size%") }) }
         }
         FilterChip(Ui.compact, { Ui.compact = !Ui.compact; Ui.save(context) }, { Text(stringResource(R.string.compact)) })
+        Header(R.string.sec_look)
         ExtraSettings()
         val rows by vm.all.collectAsState(emptyList())
         var actual by remember { mutableStateOf("") }
@@ -118,6 +121,7 @@ private val number = KeyboardOptions(keyboardType = KeyboardType.Number)
                 }) { Text(stringResource(R.string.confirm_adjust)) }
             }
         }
+        Header(R.string.reminder)
         ReminderSetting()
         Text(stringResource(R.string.about, context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""))
         OutlinedTextField(vm.password, { vm.password = it }, label = { Text(stringResource(R.string.password)) },

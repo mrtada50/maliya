@@ -26,7 +26,7 @@ private fun date(t: Tx) = Instant.ofEpochMilli(t.at).atZone(ZoneId.systemDefault
     val month = between(start, end)
     var day by remember { mutableStateOf(today) }
     fun sum(l: List<Tx>, type: Type) = l.filter { it.type == type }.sumOf { it.amount }
-    AlertDialog(onDismissRequest = close, confirmButton = { TextButton(close) { Text(stringResource(R.string.close)) } },
+    AppSheet(onDismissRequest = close, confirmButton = { TextButton(close) { Text(stringResource(R.string.close)) } },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(R.string.today to between(today, today.plusDays(1)), R.string.week to between(today.minusDays(6), today.plusDays(1)), R.string.current to month, R.string.previous to between(start.minusMonths(1), start)).forEach { (title, l) ->
                 Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
