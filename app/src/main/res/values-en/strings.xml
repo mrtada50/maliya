@@ -149,4 +149,5 @@
 <string name="set_fixed">Set as monthly saving</string>
 <string name="quiet_days">Days with no spending: %1$d</string>
 <string name="clear_budget">Clear month budget</string>
+<string name="filters">Filters</string>
 </resources>

@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
         Ui.load(this)
         read(intent)
         locked = Lock.enabled(this)
-        setContent { MaterialTheme(colorScheme = darkColorScheme()) {
+        setContent { MaterialTheme(colorScheme = AppColors, shapes = AppShapes) {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * Ui.font / 100f)) {
             if (locked) Surface(Modifier.fillMaxSize()) { Box(contentAlignment = Alignment.Center) {
@@ -150,6 +150,7 @@ fun money(v: Long) = if (Ui.compact && v != 0L && v % 1000 == 0L) "%,d ألف د
     var confirmDelete by remember { mutableStateOf<Long?>(null) }
     var batch by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    var showFilters by remember { mutableStateOf(false) }
     var trash by remember { mutableStateOf(false) }
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Tx?>(null) }
@@ -160,7 +161,7 @@ fun money(v: Long) = if (Ui.compact && v != 0L && v % 1000 == 0L) "%,d ألف د
                 java.time.Instant.ofEpochMilli(it.at).atZone(java.time.ZoneId.systemDefault()).toLocalDate().let { d -> (from?.let { f -> d >= f } ?: true) && (to?.let { l -> d <= l } ?: true) } && (!onlyOptional || (it.type == Type.EXPENSE && !it.necessary)) && (query.isBlank() || "${it.category} ${it.note} ${it.amount}".contains(query.trim(), true)) }.sortedByDescending { t -> if (byAmount) t.amount else t.at }
     Scaffold(bottomBar = { NavigationBar {
         listOf(R.string.home, R.string.transactions, R.string.budget, R.string.savings, R.string.settings).forEachIndexed { i, name ->
-            NavigationBarItem(tab == i, { tab = i; trash = false }, { Text("●") }, label = { Text(stringResource(name)) })
+            NavigationBarItem(tab == i, { tab = i; trash = false }, { Icon(androidx.compose.ui.res.painterResource(listOf(R.drawable.nav_home, R.drawable.nav_list, R.drawable.nav_budget, R.drawable.nav_save, R.drawable.nav_set)[i]), null) }, label = { Text(stringResource(name)) })
         }
     } }, floatingActionButton = { Box {
         FloatingActionButton({ menu = true }) { Text("+") }
@@ -174,18 +175,18 @@ fun money(v: Long) = if (Ui.compact && v != 0L && v % 1000 == 0L) "%,d ألف د
         if (tab == 2) Box(Modifier.padding(pad)) { BudgetScreen(all.filter { it.deletedAt == null }) }
         else if (tab == 3) Box(Modifier.padding(pad).padding(16.dp)) { GoalsDialog(all.filter { it.deletedAt == null }, s, { vm.add(it) }) {} }
         else if (tab == 4) Box(Modifier.padding(pad)) { SettingsScreen(vm) }
-        else LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        else LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 88.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 if (tab == 0) {
                 HomeCard(all, s)
-                TextButton({ batch = true }) { Text(stringResource(R.string.batch)) }
-                Button({ editing = Tx(type = Type.INCOME, amount = 0, category = "", note = "", at = System.currentTimeMillis()) }) { Text(stringResource(R.string.quick_income)) }
-                TextButton({ reports = true }) { Text(stringResource(R.string.reports)) }
-                TextButton({ showDues = true }) { Text(stringResource(R.string.dues)) }
+                Actions({ editing = Tx(type = Type.INCOME, amount = 0, category = "", note = "", at = System.currentTimeMillis()) },
+                    { batch = true }, { reports = true }, { showDues = true })
                 }
                 if (tab == 1) {
                 TextButton({ trash = !trash }) { Text(stringResource(if (trash) R.string.home else R.string.trash)) }
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.search)) })
+                TextButton({ showFilters = !showFilters }) { Text(stringResource(R.string.filters)) }
+                if (showFilters) {
                 val context = LocalContext.current
                 LazyRow { items(categories(context)) { c -> FilterChip(filter == c, { filter = if (filter == c) "" else c }, { Text(c) }) } }
                 fun pick(set: (java.time.LocalDate) -> Unit) {
@@ -222,29 +223,11 @@ fun money(v: Long) = if (Ui.compact && v != 0L && v % 1000 == 0L) "%,d ألف د
                     FilterChip(onlyCard, { onlyCard = !onlyCard }, { Text(stringResource(R.string.card)) })
                 }
                 }
+                }
             }
-            items(shown, key = { it.id }) { t ->
-                Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
-                    Column {
-                        Text(stringResource(label(t.type)) + " • " + money(t.amount))
-                        Text(listOf(t.category, t.note).filter { it.isNotBlank() }.joinToString(" - "), color = catColor(LocalContext.current, t.category))
-                        Text(java.text.DateFormat.getDateTimeInstance().format(java.util.Date(t.at)), style = MaterialTheme.typography.bodySmall)
-                        Text(stringResource(if (t.card) R.string.card else R.string.cash) +
-                            if (t.type == Type.EXPENSE && !t.necessary) " • " + stringResource(R.string.optional) else "", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    if (trash) Text(stringResource(R.string.expires, (5 - (System.currentTimeMillis() - (t.deletedAt ?: 0)) / 86_400_000).coerceAtLeast(0)))
-                    if (trash) TextButton({ vm.destroy(t) }) { Text(stringResource(R.string.destroy)) }
-                    else TextButton({ editing = t.copy(id = 0, at = System.currentTimeMillis()) }) { Text(stringResource(R.string.copy)) }
-                    if (!trash) TextButton({ history = t.id }) { Text(stringResource(R.string.log)) }
-                    if (!trash) TextButton({ voice = t.id }) { Text(stringResource(R.string.voice)) }
-                    if (!trash) TextButton({ editing = t }) { Text(stringResource(R.string.edit)) }
-                    TextButton({ if (trash) vm.restore(t) else if (confirmDelete == t.id) vm.delete(t) else confirmDelete = t.id }) {
-                        Text(stringResource(if (trash) R.string.restore else if (confirmDelete == t.id) R.string.confirm else R.string.delete))
-                    }
-                    }
-                } }
-            }
+            items(shown, key = { it.id }) { t -> TxRow(t, trash, catColor(LocalContext.current, t.category), { editing = t },
+                { editing = t.copy(id = 0, at = System.currentTimeMillis()) }, { vm.delete(t) }, { vm.restore(t) },
+                { vm.destroy(t) }, { voice = t.id }, { history = t.id }) }
         }
     }
     if (goals) GoalsDialog(all.filter { it.deletedAt == null }, s, { vm.add(it) }) { goals = false }

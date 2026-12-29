@@ -7,6 +7,12 @@ import androidx.compose.material3.*
 import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,21 +34,33 @@ private val titles = mapOf("balance" to R.string.balance, "available" to R.strin
     val income = todays.filter { it.type == Type.INCOME }.sumOf { it.amount }
     val expense = todays.filter { it.type == Type.EXPENSE }.sumOf { it.amount }
     val start = Ledger.monthStart(today, c.getSharedPreferences("settings", Context.MODE_PRIVATE).getInt("startDay", 1))
-    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) {
-        TextButton({ hidden = !hidden; p.edit().putBoolean("amounts", hidden).apply() }) { Text(stringResource(R.string.hide_amounts)) }
-        homeOrder(c).filter { !p.getBoolean("hide_$it", false) }.forEach { key ->
-            val value = when (key) {
-                "balance" -> show(s.total)
-                "available" -> show(s.available)
-                "savings" -> show(s.savings)
-                "today" -> "+" + show(income) + " / -" + show(expense)
-                "net" -> show(income - expense)
-                else -> ChronoUnit.DAYS.between(today, start.plusMonths(1)).toString()
+    val row = homeOrder(c).filter { !p.getBoolean("hide_$it", false) }
+    Box(Modifier.fillMaxWidth().background(Brush.linearGradient(listOf(Color(0xFF0F9D7A), Color(0xFF155E75), Color(0xFF312E81))), RoundedCornerShape(28.dp))) {
+        Column(Modifier.padding(22.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.balance), Modifier.weight(1f), color = Color.White.copy(alpha = 0.8f))
+                TextButton({ hidden = !hidden; p.edit().putBoolean("amounts", hidden).apply() }) { Text(if (hidden) "🙈" else "👁") }
             }
-            Text(stringResource(titles.getValue(key)) + ": " + value,
-                style = if (key == "balance") MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyLarge)
+            if ("balance" in row) Text(show(s.total), color = Color.White, style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
         }
-    } }
+    }
+    Column(Modifier.padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        row.filter { it != "balance" }.chunked(2).forEach { pair -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            pair.forEach { key ->
+                val value = when (key) {
+                    "available" -> show(s.available)
+                    "savings" -> show(s.savings)
+                    "today" -> "+" + show(income) + "\n-" + show(expense)
+                    "net" -> show(income - expense)
+                    else -> ChronoUnit.DAYS.between(today, start.plusMonths(1)).toString()
+                }
+                Card(Modifier.weight(1f)) { Column(Modifier.padding(14.dp)) {
+                    Text(stringResource(titles.getValue(key)), style = MaterialTheme.typography.labelMedium)
+                    Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                } }
+            }
+        } }
+    }
 }
 
 @Composable fun HomeSettings() {

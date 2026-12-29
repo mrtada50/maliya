@@ -4,7 +4,7 @@ plugins {
 }
 android {
     namespace = "com.maliya"; compileSdk = 35
-    defaultConfig { applicationId = "com.maliya"; minSdk = 33; targetSdk = 35; versionCode = 23; versionName = "0.23" }
+    defaultConfig { applicationId = "com.maliya"; minSdk = 33; targetSdk = 35; versionCode = 24; versionName = "0.24" }
     val pass = System.getenv("KS_PASS")?.takeIf { it.isNotEmpty() }
     if (pass != null) {
         val release = signingConfigs.create("release") {
