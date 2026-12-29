@@ -160,11 +160,13 @@ object Backup {
         if (uiPrefs(c).getBoolean("backup_voice", false))
             voiceDir(c).listFiles()?.forEach { put(it.name, android.util.Base64.encodeToString(it.readBytes(), android.util.Base64.NO_WRAP)) }
     }
-    fun restoreVoices(c: Context, uri: Uri, password: String) {
+    fun restoreVoices(c: Context, uri: Uri, password: String, ids: Map<Long, Long>?) {
         val root = JSONObject(String(Crypto.open(c.contentResolver.openInputStream(uri)!!.use { it.readBytes() }, password)))
         val voice = root.optJSONObject("voice") ?: return
         voice.keys().forEach { name ->
-            if (name.matches(Regex("\\d+\\.ogg"))) java.io.File(voiceDir(c), name).writeBytes(android.util.Base64.decode(voice.getString(name), android.util.Base64.NO_WRAP))
+            val old = name.removeSuffix(".ogg").toLongOrNull() ?: return@forEach
+            val id = if (ids == null) old else ids[old] ?: return@forEach
+            java.io.File(voiceDir(c), "$id.ogg").writeBytes(android.util.Base64.decode(voice.getString(name), android.util.Base64.NO_WRAP))
         }
     }
     fun count(c: Context, uri: Uri, password: String): Pair<Int, Int> {

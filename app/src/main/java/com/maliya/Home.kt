@@ -65,20 +65,22 @@ private val titles = mapOf("balance" to R.string.balance, "available" to R.strin
 @Composable fun BatchDialog(save: (Tx) -> Unit, close: () -> Unit) {
     val cats = categories(LocalContext.current)
     var cat by remember { mutableStateOf(cats[0]) }
+    var type by remember { mutableStateOf(Type.EXPENSE) }
     var amount by remember { mutableStateOf("") }
-    var items by remember { mutableStateOf(listOf<Pair<String, Long>>()) }
+    var items by remember { mutableStateOf(listOf<Tx>()) }
     AlertDialog(onDismissRequest = close,
         confirmButton = { TextButton({
-            items.forEach { save(Tx(type = Type.EXPENSE, amount = it.second, category = it.first, note = "", at = System.currentTimeMillis())) }
+            items.forEach(save)
             close()
         }) { Text(stringResource(R.string.save) + " (${items.size})") } },
         dismissButton = { TextButton(close) { Text(stringResource(R.string.cancel)) } },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             OutlinedTextField(amount, { amount = it.filter(Char::isDigit).take(12) }, label = { Text(stringResource(R.string.amount)) })
-            cats.forEach { FilterChip(cat == it, { cat = it }, { Text(it) }) }
-            TextButton({ amount.toLongOrNull()?.takeIf { it > 0 }?.let { items = items + (cat to it); amount = "" } }) { Text("+") }
+            Row { listOf(Type.EXPENSE, Type.INCOME).forEach { FilterChip(type == it, { type = it }, { Text(stringResource(label(it))) }) } }
+            if (type == Type.EXPENSE) cats.forEach { FilterChip(cat == it, { cat = it }, { Text(it) }) }
+            TextButton({ amount.toLongOrNull()?.takeIf { it > 0 }?.let { items = items + Tx(type = type, amount = it, category = if (type == Type.EXPENSE) cat else "", note = "", at = System.currentTimeMillis()); amount = "" } }) { Text("+") }
             items.forEachIndexed { i, item -> Row {
-                Text(item.first + " " + money(item.second), Modifier.weight(1f))
+                Text(stringResource(label(item.type)) + " " + item.category + " " + money(item.amount), Modifier.weight(1f))
                 TextButton({ items = items.filterIndexed { n, _ -> n != i } }) { Text(stringResource(R.string.delete)) }
             } }
         } })

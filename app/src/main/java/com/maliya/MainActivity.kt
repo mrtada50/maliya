@@ -54,17 +54,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val (list, due) = Backup.read(getApplication(), uri, password, merge)
             Ui.load(getApplication())
             if (!merge) voiceDir(getApplication()).deleteRecursively()
+            val ids = mutableMapOf<Long, Long>()
             db.withTransaction {
                 if (merge) {
                     val have = dao.list().map { it.copy(id = 0) }.toSet()
                     val haveDue = db.dues().list().map { it.copy(id = 0) }.toSet()
-                    dao.addAll(list.map { it.copy(id = 0) }.filter { it !in have })
+                    list.filter { it.copy(id = 0) !in have }.forEach { ids[it.id] = dao.insert(it.copy(id = 0)) }
                     db.dues().addAll(due.map { it.copy(id = 0) }.filter { it !in haveDue })
                 } else {
                     db.audit().clear(); dao.clear(); dao.addAll(list); db.dues().clear(); db.dues().addAll(due)
                 }
             }
-            if (!merge) Backup.restoreVoices(getApplication(), uri, password)
+            Backup.restoreVoices(getApplication(), uri, password, if (merge) ids else null)
         }.also { toast(it.isSuccess) }
     }
     private fun toast(ok: Boolean) = Toast.makeText(getApplication(), if (ok) R.string.done else R.string.failed, Toast.LENGTH_LONG).show()

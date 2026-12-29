@@ -14,6 +14,7 @@ data class Tx(@PrimaryKey(autoGenerate = true) val id: Long = 0, val type: Type,
     @Query("SELECT * FROM tx") suspend fun list(): List<Tx>
     @Query("DELETE FROM tx") suspend fun clear()
     @Insert suspend fun addAll(t: List<Tx>)
+    @Insert suspend fun insert(t: Tx): Long
     @Query("UPDATE tx SET category = :to WHERE category = :from AND type = 'INCOME'") suspend fun moveSource(from: String, to: String)
     @Query("SELECT * FROM tx WHERE id = :id") suspend fun find(id: Long): Tx?
     @Query("DELETE FROM tx WHERE id = :id AND deletedAt IS NOT NULL") suspend fun destroy(id: Long)

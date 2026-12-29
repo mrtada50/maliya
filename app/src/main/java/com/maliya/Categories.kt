@@ -1,5 +1,6 @@
 package com.maliya
 import android.content.Context
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -34,14 +35,18 @@ fun removeCategory(c: Context, from: String, to: String) {
     var tick by remember { mutableStateOf(0) }
     var list by remember { mutableStateOf(categories(c)) }
     var name by remember { mutableStateOf("") }
+    var icon by remember { mutableStateOf("") }
     var removing by remember { mutableStateOf<String?>(null) }
     AlertDialog(onDismissRequest = close, confirmButton = { TextButton(close) { Text(stringResource(R.string.close)) } },
         text = { Column(Modifier.verticalScroll(rememberScrollState())) {
             val from = removing
             if (from == null) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.category)) })
+                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                    listOf("🍞", "🏠", "🚗", "💊", "👶", "👕", "📱", "🎮", "🎓", "🎁", "✈️", "💼").forEach { e -> FilterChip(icon == e, { icon = if (icon == e) "" else e }, { Text(e) }) }
+                }
                 TextButton({
-                    val n = name.trim()
+                    val n = if (name.isBlank()) "" else (icon + " " + name.trim()).trim()
                     if (n.isNotEmpty() && ':' !in n) {
                         prefs(c).edit().putLong("c:$n", 1).remove("x:$n").apply()
                         list = categories(c); name = ""

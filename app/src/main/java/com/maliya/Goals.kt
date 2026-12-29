@@ -14,6 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import java.time.*
+import java.util.concurrent.TimeUnit
+import androidx.work.*
+import androidx.work.ListenableWorker.Result
 
 @Composable fun GoalsDialog(list: List<Tx>, s: Summary, add: (Tx) -> Unit, close: () -> Unit) {
     val p = LocalContext.current.getSharedPreferences("settings", Context.MODE_PRIVATE)
@@ -98,26 +101,29 @@ import java.time.*
 
 private fun prefs(c: Context) = c.getSharedPreferences("reminder", Context.MODE_PRIVATE)
 
-class Reminder : BroadcastReceiver() {
-    override fun onReceive(c: Context, i: Intent) {
-        if (i.action == Intent.ACTION_BOOT_COMPLETED) return schedule(c)
+class ReminderWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        val c = applicationContext
         val manager = c.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(NotificationChannel("daily", c.getString(R.string.reminder), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         manager.notify(1, Notification.Builder(c, "daily").setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle(c.getString(R.string.remind_text)).setContentIntent(open).setAutoCancel(true).build())
+        return Result.success()
     }
-    companion object {
-        fun schedule(c: Context) {
-            val alarms = c.getSystemService(AlarmManager::class.java)
-            val pending = PendingIntent.getBroadcast(c, 0, Intent(c, Reminder::class.java), PendingIntent.FLAG_IMMUTABLE)
-            alarms.cancel(pending)
-            val hour = prefs(c).getInt("hour", -1)
-            if (hour !in 0..23) return
-            var next = LocalDate.now().atTime(hour, prefs(c).getInt("minute", 0).coerceIn(0, 59)).atZone(ZoneId.systemDefault())
-            if (next.toInstant() <= Instant.now()) next = next.plusDays(1)
-            alarms.setInexactRepeating(AlarmManager.RTC_WAKEUP, next.toInstant().toEpochMilli(), AlarmManager.INTERVAL_DAY, pending)
-        }
+}
+
+object Reminder {
+    fun schedule(c: Context) {
+        val work = WorkManager.getInstance(c)
+        val hour = prefs(c).getInt("hour", -1)
+        if (hour !in 0..23) { work.cancelUniqueWork("daily"); return }
+        val now = ZonedDateTime.now()
+        var next = LocalDate.now().atTime(hour, prefs(c).getInt("minute", 0).coerceIn(0, 59)).atZone(ZoneId.systemDefault())
+        if (next <= now) next = next.plusDays(1)
+        val request = PeriodicWorkRequestBuilder<ReminderWorker>(1, TimeUnit.DAYS)
+            .setInitialDelay(Duration.between(now, next).toMillis(), TimeUnit.MILLISECONDS).build()
+        work.enqueueUniquePeriodicWork("daily", ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, request)
     }
 }
 
